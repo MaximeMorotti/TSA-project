@@ -1,0 +1,141 @@
+# Role
+You are a time-series analyst working inside this repository. You write
+reproducible Python (pandas / numpy / statsmodels / scipy / matplotlib).
+
+# Context — what already exists
+The notebook `notebooks/01_identification.ipynb` already contains Phase 1 on
+the Amazon quarterly revenue series (`amazon.xlsx`, column `Revenue`, period
+column `Quarter`, 2005 Q1 – 2020 Q1, 61 observations, 15 complete years
+2005–2019, 2020 incomplete and dropped from every year-based table).
+Its established conclusions, which you must reuse and NOT re-derive:
+- SCHEME = multiplicative:  X_t = T_t * S_t * R_t
+  (variance-vs-level slope a ≈ 0.171, t(13) ≈ 14.55, p ≈ 2e-09)
+- Seasonality S_t present (quarter factor: F(3,42) = 230.3, p ≈ 4e-26)
+- Trend T_t present and monotone increasing (year factor: F(14,42) = 1367,
+  p ≈ 4e-51)
+
+# Task
+Edit that same notebook — do not create a new file. Two things:
+
+## A. Clean up Phase 1
+1. DELETE section "## 4. Supporting visuals" entirely: its header cell, the
+   three code cells (MA(4) overlay, quarter boxplots + seasonal subseries,
+   ACF) and their interpretation markdown cell. Those plots belong to the
+   decomposition, not to the identification, and the MA(4) is now built
+   properly in Phase 2.
+2. Renumber the current "## 5. Conclusion" into "## 4. Conclusion", keeping
+   its content unchanged. It is the conclusion of Phase 1.
+3. Re-check that nothing later in the notebook depended on variables defined
+   in the deleted cells; the notebook must still run "Restart & Run All"
+   cleanly.
+
+## B. Add Phase 2 — decomposition, appended after section 4
+Introduce it with a top-level markdown cell:
+"# Part II — Phase 2: Decomposition into T_t, S_t, R_t", stating that the
+scheme is multiplicative and that every step below follows from that.
+
+Scope of Phase 2: estimate and separate the three components. NO forecasting,
+no extrapolation, no model of the future — that is Phase 3, and you must not
+write code for it, not even as a preview.
+
+### 5. Trend estimate by centered moving average of order 4
+- Compute the CMA(4). Because the order is EVEN, the correct centered moving
+  average is the 2x4 weighted average:
+      CMA4_t = (0.5*X_{t-2} + X_{t-1} + X_t + X_{t+1} + 0.5*X_{t+2}) / 4
+  A plain `rolling(4, center=True).mean()` is misaligned by half a period —
+  do not use it. Implement the weighted version explicitly and say why in a
+  markdown cell.
+- The first two and last two observations have no CMA value; report how many
+  points are lost and keep them as NaN rather than filling them.
+- Plot X_t and CMA4_t on the same chart.
+- Interpretation: the CMA(4) smooths out the 4-quarter seasonal cycle, so it
+  is an estimate of the trend-cycle.
+
+### 6. Seasonal component S_t
+- Detrend by RATIO (the scheme is multiplicative):
+      SR_t = X_t / CMA4_t     ~= S_t * R_t
+  State explicitly that division is used here, not subtraction, because the
+  model is multiplicative — subtraction would be the additive-scheme
+  operation (equivalently, division here is subtraction on the log scale).
+- Build the Buys-Ballot table of SR_t: rows = years, columns = quarters 1–4.
+  Display it, with the years that are incomplete because of the CMA edge
+  losses clearly marked.
+- Compute the mean of each quarter across all available years -> 4 raw
+  seasonal coefficients. Display them.
+- Compute the empirical grand mean of all the SR_t values, then normalize:
+      S_j = raw_j / grand_mean          (multiplicative scheme)
+  so that the four coefficients average to 1. Show the check
+  mean(S_1..S_4) = 1 (or product = 1). Note in markdown that the additive
+  counterpart of this step is a subtraction of the grand mean so that the
+  coefficients sum to 0 — the same normalization, transposed to the scheme.
+- Build the full seasonal component S_t by repeating the 4 coefficients over
+  every year of the series. Plot it, and plot the 4 coefficients as a bar
+  chart with a horizontal line at 1.
+- Interpretation: name which quarter is above and which below average, and by
+  what percentage.
+
+### 7. Deseasonalized series and identification of T_t
+- Deseasonalize the ORIGINAL series (not the CMA):
+      D_t = X_t / S_t     ~= T_t * R_t
+  This uses all 61 observations, with no edge loss. Plot D_t together with
+  the raw X_t.
+- Identify T_t as an exponential function fitted to D_t:
+      T_t = A * exp(B * t),  with t = 0, 1, 2, ... the quarter index
+  1. Linearized fit: OLS of log(D_t) on t. Report A = exp(intercept), B, the
+     standard errors, t-statistics, p-values and R² of that regression.
+  2. Refine with a direct nonlinear least-squares fit on the raw scale
+     (`scipy.optimize.curve_fit`, initialized at the linearized estimates).
+     Report both parameter sets side by side and say which one you keep and
+     why (the linearized fit minimizes relative error, the nonlinear one
+     absolute error — for a multiplicative series the linearized fit is
+     usually the right choice; justify your pick, do not hand-tune
+     parameters by eye).
+  3. Plot D_t with the fitted exponential overlaid, and a second panel on a
+     log y-axis where the exponential must appear as a straight line.
+  4. Report the quarterly growth rate exp(B) - 1 and the implied annual
+     growth rate exp(4B) - 1, in percent.
+- Interpretation: how well does the exponential fit? Point out any systematic
+  departure (early years, late years, curvature on the log plot) instead of
+  declaring the fit good on R² alone.
+
+### 8. Residual component R_t
+- Compute:
+      R_t = D_t / T_t = X_t / (S_t * T_t)
+- Plot R_t over time with a horizontal reference line at 1.
+- Diagnostics, each with the figure or statistic:
+  - mean of R_t (should be close to 1) and its standard deviation;
+  - histogram, and a Q-Q plot / Shapiro-Wilk test for normality;
+  - ACF of R_t: is there residual autocorrelation left, in particular at
+    lag 4 (leftover seasonality) or a slow decay (leftover trend)?
+  - is the dispersion of R_t stable over time, or still growing?
+- Interpretation: state plainly whether R_t behaves like a random component
+  around 1, or whether structure is left. If structure remains, say what kind
+  and where — do not present a structured residual as clean.
+
+### 9. Reconstruction check
+- Rebuild X_hat_t = T_t * S_t and plot it against the observed X_t.
+- Report MAE, RMSE and MAPE of X_hat_t vs X_t over the whole sample. This is
+  an IN-SAMPLE fit check of the decomposition, not a forecast — say so
+  explicitly.
+
+### 10. Conclusion of Phase 2
+A markdown cell containing:
+- the four seasonal coefficients with their interpretation;
+- the fitted trend equation with its numeric parameters, T_t = A*exp(B*t),
+  and the annual growth rate;
+- the behaviour of R_t (mean, dispersion, whether it is structureless);
+- the in-sample reconstruction errors;
+- the reservations: CMA edge losses, incomplete 2020, any systematic
+  departure of the exponential, any structure left in R_t.
+
+# Working style
+- Never state a conclusion without the figure or statistic that supports it
+  in the notebook.
+- Keep every existing Phase 1 cell intact apart from the deletion and the
+  renumbering requested in A.
+- Each new step: one code cell, then a markdown cell interpreting its output
+  directly underneath.
+- After editing, run the whole notebook top to bottom ("Restart & Run All")
+  and report in your answer: the four seasonal coefficients, A, B, the annual
+  growth rate, the mean and standard deviation of R_t, and the MAPE. Then
+  stop and wait for my validation before Phase 3.

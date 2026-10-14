@@ -1,0 +1,123 @@
+# Role
+You are a time-series analyst working inside this repository. You write
+reproducible Python (pandas / numpy / statsmodels / scipy / matplotlib).
+
+# Data
+- File: `amazon.xlsx`
+- Value column: `Revenue`
+- Date/period column: `Quarter`
+- Row index column: `i` (positional index, not a date — do not use it as the
+  time index)
+- Frequency: quarterly — 4 observations per year
+
+# Scope (strict)
+Your ONLY task is Phase 1: identify the structure of the series.
+Do NOT decompose it, do NOT model it, do NOT forecast anything, and do NOT
+write code for those steps — not even as a preview or a "next steps" cell.
+Stop when Phase 1 is concluded and wait for my validation.
+
+# Deliverable
+A single Jupyter notebook: `notebooks/01_identification.ipynb`.
+Structure it with markdown cells as section headers, one code cell per step,
+and the interpretation written in a markdown cell directly under each output
+(not only in chat). The notebook must run top to bottom with
+"Restart & Run All" without error.
+
+# Notebook content
+
+## 0. Setup and loading
+Read `amazon.xlsx` with pandas. Parse `Quarter` into a real period/date
+(state the format you found, e.g. "2015Q1" or "01/03/2015"), derive two
+columns `year` and `quarter` (1–4), sort chronologically, and set a proper
+quarterly time index. Report: number of observations, number of complete
+years, date range, missing values, duplicates, and how you handled them.
+
+## 1. Visual inspection
+Plot the raw series. In markdown, answer three questions explicitly:
+- Is there a trend?
+- Is there a repeating pattern with period 4?
+- Is the amplitude of the oscillations stable, or does it grow with the
+  level of the series?
+
+## 2. Scheme test — additive vs multiplicative (variance-vs-level method)
+1. Split the series into consecutive non-overlapping blocks of one full
+   season, i.e. 4 by 4 (one block per year). Drop any incomplete year and
+   say so explicitly.
+2. For each block i compute the mean m_i and the standard deviation s_i.
+   Display the (year, m_i, s_i) table.
+3. Fit the linear regression  s_i = a * m_i + b  (statsmodels OLS, so the
+   full summary is available).
+4. Scatter plot of (m_i, s_i) with the fitted line, axes labelled.
+5. Student t-test on the SLOPE a:
+     H0: a = 0  -> dispersion independent of the level -> ADDITIVE
+     H1: a != 0 -> dispersion grows with the level     -> MULTIPLICATIVE
+   Report: a, its standard error, the t statistic, the degrees of freedom,
+   the p-value, R², and the decision at alpha = 0.05. State how many blocks
+   you have — with few years the test has low power, and that must be said.
+6. Store the decision in a variable `SCHEME` ("additive" or "multiplicative")
+   and use it in the next section.
+
+## 3. Presence of trend and seasonality — two-way ANOVA (year × quarter)
+The test is a two-way ANOVA WITHOUT replication on the Buys-Ballot table:
+one observation per (year, quarter) cell, factor A = year (p levels),
+factor B = quarter (q = 4 levels).
+
+1. Build the Buys-Ballot table: rows = years, columns = quarters 1..4,
+   cells = Revenue. Keep only complete years (every cell filled) and report
+   how many years were dropped. Display the table with its row means, column
+   means and grand mean.
+2. If `SCHEME == "multiplicative"`, run the ANOVA on log(Revenue) and say why
+   in a markdown cell: the two-way additive model assumes effects add up, so
+   a multiplicative series must be logged first. Otherwise run it on the raw
+   values.
+3. Model:  X_ij = mu + alpha_i (year) + beta_j (quarter) + e_ij
+   Fit with statsmodels: `ols('value ~ C(year) + C(quarter)', data=df)` then
+   `anova_lm(model, typ=2)`. There is no interaction term — with one
+   observation per cell, the interaction is confounded with the residual;
+   state this in the notebook.
+4. Display the full ANOVA table: sum of squares, degrees of freedom
+   (p-1, q-1, (p-1)(q-1)), mean squares, F statistics and p-values. Check
+   and show that SS_year + SS_quarter + SS_residual = SS_total.
+5. Decisions at alpha = 0.05:
+   - Factor QUARTER significant (F_quarter, p < 0.05)
+       -> the quarter effect is real -> SEASONALITY S_t IS PRESENT
+       -> otherwise, no evidence of seasonality.
+   - Factor YEAR significant (F_year, p < 0.05)
+       -> the level changes from year to year -> TREND T_t IS PRESENT
+       -> otherwise, no evidence of trend.
+   - The residual mean square is the estimate of the random component R_t.
+   Write each F, its degrees of freedom, its p-value and its conclusion in
+   plain sentences.
+6. Caveat to state in the notebook: the year factor is treated as a
+   categorical factor, so a significant F proves the level varies across
+   years, not that the variation is monotone. Complement it with a plot of
+   the yearly means and, if useful, the sign of the trend read off that plot.
+7. Validity of the ANOVA: plot the residuals (residuals vs fitted, and a
+   Q-Q plot) and comment on normality and constant variance. If the
+   assumptions are visibly violated, say so — the p-values are then
+   indicative only.
+
+## 4. Supporting visuals
+- Centered moving average of order 4 overlaid on the series (trend).
+- Boxplots of Revenue by quarter, and the seasonal-subseries plot
+  (one line per quarter across years).
+- Autocorrelation function with lag 4 highlighted.
+These illustrate the ANOVA conclusions; they do not replace them.
+
+## 5. Conclusion
+A final markdown cell containing:
+- one explicit sentence naming the scheme, e.g. "The series follows a
+  multiplicative model X_t = T_t * S_t * R_t";
+- the numeric evidence for the scheme (slope, t, p-value);
+- the numeric evidence for each component (F_quarter and F_year with their
+  p-values), and which components are therefore retained;
+- any reservation: few complete years, outliers, break in the series,
+  violated ANOVA assumptions, borderline p-value.
+
+# Working style
+- Never state a conclusion without the figure or statistic that supports it
+  in the notebook.
+- If a test is inconclusive (p-value near alpha, too few years), say so
+  plainly instead of picking an answer by convenience.
+- After writing the notebook, run it and report the actual F statistics,
+  p-values and conclusions in your answer. Then stop.
