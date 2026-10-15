@@ -1,0 +1,383 @@
+<title>Classical Decomposition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFFFFF;
+    --ink:#1E2126;
+    --ink-soft:#5B5F68;
+    --ink-faint:#8A8E97;
+    --line:#D7D9DE;
+    --card:#FDFDFD;
+
+    --navy:#2E4A73;
+    --navy-fill:#EEF2F8;
+
+    --forest:#3E6B52;
+    --forest-fill:#EFF4F1;
+
+    --bronze:#7A5220;
+    --bronze-fill:#F6F0E6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#15171B;
+      --ink:#E6E7EA;
+      --ink-soft:#A7ABB4;
+      --ink-faint:#787C86;
+      --line:#33363D;
+      --card:#1B1D22;
+
+      --navy:#8AA8D8;
+      --navy-fill:#1E2A3D;
+
+      --forest:#7FBF9E;
+      --forest-fill:#1B2A22;
+
+      --bronze:#D3A56A;
+      --bronze-fill:#332A1B;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#15171B;
+    --ink:#E6E7EA;
+    --ink-soft:#A7ABB4;
+    --ink-faint:#787C86;
+    --line:#33363D;
+    --card:#1B1D22;
+
+    --navy:#8AA8D8;
+    --navy-fill:#1E2A3D;
+
+    --forest:#7FBF9E;
+    --forest-fill:#1B2A22;
+
+    --bronze:#D3A56A;
+    --bronze-fill:#332A1B;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:800px;
+    margin:0 auto;
+    padding:56px 32px 72px;
+  }
+  .label-sm{
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:0.03em;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+    margin:0 0 8px;
+  }
+  h1{
+    font-family:'Source Serif 4', Georgia, serif;
+    font-weight:700;
+    font-size:clamp(26px,3.6vw,32px);
+    letter-spacing:-0.005em;
+    margin:0 0 14px;
+    text-wrap:balance;
+  }
+  .sub{
+    font-size:15px;
+    line-height:1.65;
+    color:var(--ink-soft);
+    max-width:64ch;
+    margin:0 0 36px;
+  }
+  .var{
+    font-family:'Source Serif 4', Georgia, serif;
+    font-style:italic;
+  }
+
+  figure{margin:0 0 10px;}
+  .diagram-frame{
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:var(--card);
+    padding:16px 12px 8px;
+  }
+  svg{display:block;width:100%;height:auto;overflow:visible;}
+
+  .node-title{
+    font-family:'Source Serif 4', Georgia, serif;
+    font-style:italic;
+    font-weight:600;
+  }
+  .node-sub{
+    font-family:'Source Serif 4', Georgia, serif;
+    font-style:italic;
+  }
+  .op-title{
+    font-family:'Inter', sans-serif;
+    font-weight:500;
+  }
+  .op-sub{
+    font-family:'Inter', sans-serif;
+    font-style:italic;
+    font-weight:400;
+  }
+  .arrow-label{
+    font-family:'Inter', sans-serif;
+    font-weight:400;
+  }
+  .arrow-formula{
+    font-family:'Source Serif 4', Georgia, serif;
+    font-style:italic;
+  }
+
+  figcaption{
+    font-size:13px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    padding:14px 6px 4px;
+    max-width:70ch;
+  }
+
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 24px;
+    margin:26px 0 40px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .swatch{
+    width:10px;height:10px;border-radius:2px;flex:none;
+  }
+
+  h2{
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    color:var(--ink);
+    margin:0 0 16px;
+  }
+
+  ol.steps{
+    margin:0 0 34px;
+    padding-left:22px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  ol.steps li{
+    font-size:14.5px;
+    line-height:1.65;
+    color:var(--ink);
+    padding-left:4px;
+  }
+  ol.steps li b{
+    font-weight:600;
+  }
+  ol.steps li .var{
+    color:var(--ink);
+  }
+
+  .formula-line{
+    text-align:center;
+    padding:22px 0 16px;
+    border-top:1px solid var(--line);
+  }
+  .formula-line .eq{
+    font-family:'Source Serif 4', Georgia, serif;
+    font-style:italic;
+    font-size:21px;
+    letter-spacing:0.01em;
+  }
+  .formula-line p{
+    margin:12px auto 0;
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--ink-faint);
+    max-width:52ch;
+    font-style:normal;
+  }
+
+  .foot{
+    font-size:12.5px;
+    line-height:1.65;
+    color:var(--ink-faint);
+    max-width:66ch;
+    margin-top:8px;
+  }
+</style>
+
+<div class="wrap">
+
+  <p class="label-sm">Time series analysis</p>
+  <h1>Classical Decomposition</h1>
+  <p class="sub">
+    The additive model splits an observed series <span class="var">Yₜ</span> into trend, seasonality,
+    and whatever's left over. Classical decomposition gets there by alternating two moves: smooth out
+    the noise to isolate a component, then subtract that component and repeat.
+  </p>
+
+  <figure>
+    <div class="diagram-frame">
+      <svg viewBox="0 0 860 700" role="img" aria-label="Flowchart of classical additive decomposition: Yt is smoothed by a centered moving average to build the trend Tt, then detrended into Wt to isolate the seasonal component St; St is subtracted from Yt to give the seasonally adjusted Zt, which is re-smoothed to refine Tt; the residual Rt is Zt minus Tt; Tt, St and Rt then sum back to reconstruct Yt.">
+        <defs>
+          <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--navy)"/>
+          </marker>
+          <marker id="arrow-bronze" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--bronze)"/>
+          </marker>
+        </defs>
+
+        <!-- ===== ARROWS ===== -->
+        <g fill="none" stroke-width="1.6">
+          <!-- Yt -> Build Trend -->
+          <line x1="230" y1="78" x2="297" y2="78" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- Build Trend -> Wt -->
+          <line x1="490" y1="78" x2="607" y2="78" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- Wt -> St -->
+          <line x1="705" y1="116" x2="705" y2="201" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- Yt -> Zt -->
+          <line x1="135" y1="116" x2="135" y2="197" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- St -> Zt (seasonal adjustment) -->
+          <line x1="630" y1="238" x2="233" y2="238" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- Zt -> Tt (re-estimate trend) -->
+          <line x1="135" y1="276" x2="135" y2="351" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- Tt -> Rt (residual) -->
+          <line x1="135" y1="422" x2="135" y2="505" stroke="var(--navy)" marker-end="url(#arrow-navy)"/>
+          <!-- Tt -> Recon Yt -->
+          <line x1="211" y1="392" x2="376" y2="593" stroke="var(--bronze)" marker-end="url(#arrow-bronze)"/>
+          <!-- Rt -> Recon Yt -->
+          <line x1="211" y1="536" x2="417" y2="593" stroke="var(--bronze)" marker-end="url(#arrow-bronze)"/>
+          <!-- St -> Recon Yt -->
+          <line x1="700" y1="272" x2="468" y2="593" stroke="var(--bronze)" marker-end="url(#arrow-bronze)"/>
+        </g>
+
+        <!-- arrow labels -->
+        <g fill="var(--ink-soft)" text-anchor="middle">
+          <text class="arrow-label" x="550" y="60" font-size="11.5">detrend</text>
+          <text class="arrow-formula" x="550" y="100" font-size="13" fill="var(--ink-faint)">Wₜ = Yₜ − Tₜ</text>
+
+          <text class="arrow-label" x="430" y="220" font-size="11.5">seasonal adjustment</text>
+          <text class="arrow-formula" x="430" y="260" font-size="13" fill="var(--ink-faint)">Zₜ = Yₜ − Sₜ</text>
+        </g>
+        <g fill="var(--ink-soft)" text-anchor="start">
+          <text class="arrow-label" x="716" y="150" font-size="11">average</text>
+          <text class="arrow-label" x="716" y="163" font-size="11">by period</text>
+
+          <text class="arrow-label" x="146" y="304" font-size="11">re-estimate</text>
+          <text class="arrow-label" x="146" y="317" font-size="11">trend</text>
+
+          <text class="arrow-label" x="146" y="456" font-size="11">residual</text>
+          <text class="arrow-formula" x="146" y="472" font-size="12" fill="var(--ink-faint)">Rₜ = Zₜ − Tₜ</text>
+        </g>
+
+        <!-- ===== NODES ===== -->
+
+        <!-- Yt (source) -->
+        <g>
+          <rect x="40" y="40" width="190" height="76" rx="4" fill="var(--navy-fill)" stroke="var(--navy)" stroke-width="1.2"/>
+          <text class="node-title" x="135" y="72" text-anchor="middle" font-size="19" fill="var(--navy)">Yₜ</text>
+          <text class="node-sub" x="135" y="94" text-anchor="middle" font-size="13" fill="var(--ink-soft)">Rₜ + Sₜ + Tₜ</text>
+        </g>
+
+        <!-- Build Trend (process) -->
+        <g>
+          <rect x="300" y="40" width="190" height="76" rx="4" fill="var(--card)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <text class="op-title" x="395" y="73" text-anchor="middle" font-size="13" fill="var(--ink)">Build trend</text>
+          <text class="op-sub" x="395" y="94" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)">centered moving average</text>
+        </g>
+
+        <!-- Wt -->
+        <g>
+          <rect x="610" y="40" width="190" height="76" rx="4" fill="var(--navy-fill)" stroke="var(--navy)" stroke-width="1.2"/>
+          <text class="node-title" x="705" y="72" text-anchor="middle" font-size="19" fill="var(--navy)">Wₜ</text>
+          <text class="node-sub" x="705" y="94" text-anchor="middle" font-size="13" fill="var(--ink-soft)">Rₜ + Sₜ</text>
+        </g>
+
+        <!-- St -->
+        <g>
+          <rect x="630" y="204" width="150" height="68" rx="4" fill="var(--forest-fill)" stroke="var(--forest)" stroke-width="1.2"/>
+          <text class="node-title" x="705" y="234" text-anchor="middle" font-size="18" fill="var(--forest)">Sₜ</text>
+          <text class="node-sub" x="705" y="255" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)">seasonal</text>
+        </g>
+
+        <!-- Zt -->
+        <g>
+          <rect x="40" y="200" width="190" height="76" rx="4" fill="var(--navy-fill)" stroke="var(--navy)" stroke-width="1.2"/>
+          <text class="node-title" x="135" y="232" text-anchor="middle" font-size="19" fill="var(--navy)">Zₜ</text>
+          <text class="node-sub" x="135" y="254" text-anchor="middle" font-size="13" fill="var(--ink-soft)">Rₜ + Tₜ</text>
+        </g>
+
+        <!-- Tt -->
+        <g>
+          <rect x="60" y="354" width="150" height="68" rx="4" fill="var(--forest-fill)" stroke="var(--forest)" stroke-width="1.2"/>
+          <text class="node-title" x="135" y="384" text-anchor="middle" font-size="18" fill="var(--forest)">Tₜ</text>
+          <text class="node-sub" x="135" y="405" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)">trend</text>
+        </g>
+
+        <!-- Rt -->
+        <g>
+          <rect x="60" y="508" width="150" height="68" rx="4" fill="var(--forest-fill)" stroke="var(--forest)" stroke-width="1.2"/>
+          <text class="node-title" x="135" y="538" text-anchor="middle" font-size="18" fill="var(--forest)">Rₜ</text>
+          <text class="node-sub" x="135" y="559" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)">residual</text>
+        </g>
+
+        <!-- Reconstruction Yt -->
+        <g>
+          <rect x="325" y="590" width="190" height="76" rx="4" fill="var(--bronze-fill)" stroke="var(--bronze)" stroke-width="1.4"/>
+          <text class="node-title" x="420" y="622" text-anchor="middle" font-size="19" fill="var(--bronze)">Yₜ</text>
+          <text class="node-sub" x="420" y="644" text-anchor="middle" font-size="12" fill="var(--ink-soft)">reconstruction</text>
+        </g>
+
+      </svg>
+    </div>
+    <figcaption>
+      A centered moving average isolates the trend; averaging the detrended series by period isolates
+      the season; subtracting the trend from the seasonally adjusted series leaves the residual. Sum
+      all three and you're back at the original series.
+    </figcaption>
+  </figure>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch" style="background:var(--navy)"></span>observed / derived series</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--forest)"></span>estimated component</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--bronze)"></span>reconstruction</div>
+  </div>
+
+  <h2>The algorithm</h2>
+  <ol class="steps">
+    <li><b>Smooth the trend.</b> Run a centered moving average over <span class="var">Yₜ</span> to estimate the trend-cycle <span class="var">Tₜ</span> — long enough to average out both season and noise.</li>
+    <li><b>Detrend.</b> Subtract it out: <span class="var">Wₜ = Yₜ − Tₜ</span>, leaving season and noise.</li>
+    <li><b>Estimate the season.</b> Average <span class="var">Wₜ</span> within each period (every January together, every February together, …) to get the seasonal indices <span class="var">Sₜ</span>.</li>
+    <li><b>Seasonally adjust.</b> Subtract the season from the original series: <span class="var">Zₜ = Yₜ − Sₜ</span>, leaving trend and noise.</li>
+    <li><b>Re-estimate the trend.</b> Smooth <span class="var">Zₜ</span> again to refine <span class="var">Tₜ</span>.</li>
+    <li><b>Take the residual.</b> Whatever's left after removing the refined trend from the seasonally adjusted series: <span class="var">Rₜ = Zₜ − Tₜ</span>.</li>
+    <li><b>Recompose.</b> Add the three parts back together and check it reconstructs <span class="var">Yₜ</span>.</li>
+  </ol>
+
+  <div class="formula-line">
+    <div class="eq">Yₜ = Tₜ + Sₜ + Rₜ</div>
+    <p>The additive model. For a multiplicative model, replace every <span class="var">+</span> above with <span class="var">×</span> — useful when the seasonal swing grows with the level of the series.</p>
+  </div>
+
+  <p class="foot">
+    Classical decomposition is simple and a good starting point, but it has known weaknesses: the
+    moving average leaves the first and last few points without a trend estimate, it assumes the
+    seasonal pattern is constant over time, and it can be thrown off by one-off outliers. STL and
+    X-13ARIMA-SEATS are the more robust modern alternatives.
+  </p>
+
+</div>
